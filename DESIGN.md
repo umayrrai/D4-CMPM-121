@@ -18,7 +18,7 @@ Two items from two different groups (see the D4 guide's "The menu" tab).
 | Item                 | Group    | Done when (in your words)                                                                                                                                                                                                                                                       |
 | -------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Levels in text files | Language | Three station maps live as text in levels/, one character per cell, with a legend mapping characters to tile kinds, and adding a fourth needs no code. A parser test loads every level, and a test checks that each level's start cell and the cell ahead of it are open floor. |
-| Sound as code        | Content  | tools/build_sfx.py synthesizes a departure horn, a boarding chime and a derail crash into sfx/. Each plays when the core emits its signal (the first move, boarded, derailed), and no sound file is edited by hand.                                                             |
+| Sound as code        | Content  | tools/build_sfx.py synthesizes a chuffing sound, a boarding chime and a derail crash into sfx/. Each plays when the core emits its signal (the first move, boarded, derailed), and no sound file is edited by hand.                                                             |
 
 ## Words we use
 

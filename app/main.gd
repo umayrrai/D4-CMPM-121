@@ -3,7 +3,7 @@
 extends Node3D
 
 const GRID := Vector2i(20, 20)  # small enough that the walls and your own cars matter
-const TICK_SECONDS := 0.12
+const TICK_SECONDS := 0.15
 const CAMERA_OFFSET := Vector3(0, 7.5, 5.5)  # above and behind the head, close enough to see cars
 const DIRECTIONS := {
 	"ui_up": Vector2i.UP,
@@ -21,6 +21,9 @@ var passenger := MeshInstance3D.new()
 var camera := Camera3D.new()
 var score_label := Label.new()
 var message := Label.new()
+var train_chuff := AudioStreamPlayer.new()
+var train_whistle := AudioStreamPlayer.new()
+var train_crash := AudioStreamPlayer.new()
 var _clock := 0.0
 var _time := 0.0  # for the waiting passenger's bob
 
@@ -31,6 +34,7 @@ func _ready() -> void:
 	_build_hud()
 	passenger.mesh = meshes.get("passenger")
 	add_child(passenger)
+	_build_sounds()
 	_new_session()
 
 
@@ -61,6 +65,10 @@ func _process(delta: float) -> void:
 func _new_session() -> void:
 	session = Session.new(GRID, randi())
 	session.derailed.connect(_on_derailed)
+	session.chuff_noise.connect(_start_train_sound)
+	session.whistle_noise.connect(train_whistle.play)
+	session.crash_noise.connect(train_crash.play)
+	train_chuff.stop()
 	_clock = 0.0
 	message.text = START_TEXT
 	message.visible = true
@@ -71,12 +79,39 @@ func _new_session() -> void:
 func _on_derailed() -> void:
 	message.text = OVER_TEXT % [session.score, "passenger" if session.score == 1 else "passengers"]
 	message.visible = true
+	train_chuff.stop()
 
 
 ## Sky, light, and tiles live in app/stage.gd; the camera follows the head.
 func _build_stage() -> void:
 	add_child(Stage.new(Board.bordered(GRID).tiles, meshes))
 	add_child(camera)
+
+
+func _build_sounds() -> void:
+	var stream: AudioStreamWAV = load("res://sfx/train_chuff.wav")
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = int(stream.get_length() * stream.mix_rate)
+	train_chuff.stream = stream
+	train_chuff.volume_db = -30
+	add_child(train_chuff)
+
+	var streamWhistle: AudioStreamWAV = load("res://sfx/train_whistle.wav")
+	train_whistle.stream = streamWhistle
+	train_whistle.volume_db = -20
+	train_whistle.max_polyphony = 4
+	train_whistle.pitch_scale = 2
+	add_child(train_whistle)
+
+	var streamCrash: AudioStreamWAV = load("res://sfx/train_crash.wav")
+	train_crash.stream = streamCrash
+	add_child(train_crash)
+
+
+func _start_train_sound() -> void:
+	if not train_chuff.playing:
+		train_chuff.play()
 
 
 ## The score in a corner and one message in the middle, over the 3D view.

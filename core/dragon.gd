@@ -29,6 +29,11 @@ func turn(direction: Vector2i) -> void:
 	_turns.append(direction)
 
 
+func next_cell() -> Vector2i:
+	var direction: Vector2i = heading if _turns.is_empty() else _turns.front()
+	return body[0] + direction
+
+
 ## Add cars to the end of the train, one per tick from the next tick on.
 func grow(cars: int) -> void:
 	_growth += cars
