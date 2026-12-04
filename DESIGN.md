@@ -15,10 +15,10 @@ every 0.12 s.
 
 Two items from two different groups (see the D4 guide's "The menu" tab).
 
-| Item                 | Group    | Done when (in your words)                                                                                                                                                                                                                                                       |
-| -------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Levels in text files | Language | Three station maps live as text in levels/, one character per cell, with a legend mapping characters to tile kinds, and adding a fourth needs no code. A parser test loads every level, and a test checks that each level's start cell and the cell ahead of it are open floor. |
-| Sound as code        | Content  | tools/build_sfx.py synthesizes a chuffing sound, a boarding chime and a derail crash into sfx/. Each plays when the core emits its signal (the first move, boarded, derailed), and no sound file is edited by hand.                                                             |
+| Item                    | Group    | Done when (in your words)                                                                                                                                                                                                                                                       |
+| ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Procedural Terrain      | Content  | Seeded generator fills the 20×20 board with tile kinds (asphalt, traffic cones, dumpsters, barriers). Same seed = same map. Tests verify start cell and cell ahead are always clear (walkable), and all free cells are reachable from start.                                        |
+| Powerups                | Systems  | At least 3 powerups with Strategy pattern interface. Adding a 4th needs no rules change. Each has tests. Planned: magnet (pick up passengers in radius), slow-down (double tick duration), train-car packer (shrink train without score penalty).                                |
 
 ## Words we use
 
@@ -30,7 +30,7 @@ are already here from the starter; keep them accurate as you change things.
 | cell                        | one square of the grid                                                               | `Vector2i`                                                                |
 | session                     | one run at the game, from the first tick until it ends; owns the board and the train | `Session` in `core/session.gd`                                            |
 | tick                        | one step of the rules; the train moves one cell                                      | `Session.tick()`, `Dragon.tick()`                                         |
-| tile kind                   | what a cell is made of: `floor` (station concrete) or `wall` (subway tile)           | `Board.TILES`, `TILES` in `tools/build_art.py`                            |
+| tile kind                   | what a cell is made of: `asphalt`, `cone`, `dumpster`, `barrier`, `wall`             | `Board.TILES`, `TILES` in `tools/build_art.py`                            |
 | piece                       | one model in the kit: head, straight, turn, tail                                     | `Kit.Piece`, `PIECES` in `tools/build_art.py`                             |
 | train                       | the thing the player steers; the starter's dragon, renamed in words only             | `Dragon` in `core/dragon.gd`, `Session.dragon`                            |
 | locomotive / car / last car | the head, straight (and turn), and tail pieces of the train                          | `build_head`, `build_straight`, `build_turn`, `build_tail`                |
@@ -39,6 +39,7 @@ are already here from the starter; keep them accurate as you change things.
 | score                       | passengers picked up this run                                                        | `Session.score`                                                           |
 | started                     | the run waits for the first arrow key before anything moves                          | `Session.started`, `Session.turn()`                                       |
 | derail                      | a crash into a wall or the train's own cars; ends the run                            | `Session.over`, `Session.derailed` signal, `_derail()` in `app/main.gd`   |
+| terrain                     | procedurally-generated map with asphalt ground and scattered obstacles               | `Session._generate_terrain()`, seeded RNG in `Session.rng`                |
 
 ## Where things live
 

@@ -110,6 +110,12 @@ def make_materials():
         "j": pbr_material("Grit", "#4b4e54", roughness=0.95),
         "y": pbr_material("Subway tile", "#e9e4d4", roughness=0.25),
         "b": pbr_material("Line band", "#1f5fae", roughness=0.4),
+        # the city streets
+        "a": pbr_material("Asphalt dark", "#2a2a2a", roughness=0.95),
+        "s": pbr_material("Asphalt light", "#3d3d3d", roughness=0.95),
+        "d": pbr_material("Dumpster", "#6b7f4c", metallic=0.4, roughness=0.6),
+        "t": pbr_material("Traffic cone orange", "#ff8c00", roughness=0.3),
+        "w": pbr_material("Barrier white", "#f0f0f0", roughness=0.4),
     })
 
 
@@ -288,6 +294,67 @@ def build_wall(bm):
     voxels(bm, [layer("b"), layer("y"), layer("y"), layer("b"), layer("y"), layer("y")])
 
 
+def build_asphalt(bm):
+    """City street asphalt: dark grey with subtle variation."""
+    rows = []
+    for row in range(VOXELS):
+        rows.append("".join("s" if (column * 7 + row * 11) % 13 == 0 else "a"
+                            for column in range(VOXELS)))
+    voxels(bm, ["\n".join(rows)], below_ground=1)
+
+
+def build_cone(bm):
+    """Traffic cone: orange cone shape on the ground, tall enough to see from camera angle."""
+    def cone(column, row, z):
+        center_x = abs(column - 3.5)
+        center_y = abs(row - 3.5)
+        distance = max(center_x, center_y)
+        if z == 0:  # base
+            return "t" if distance <= 2.5 else "."
+        if z >= 1 and z <= 7:  # cone body, tapering up (much taller)
+            radius = 2.5 - (z * 0.3)
+            return "t" if distance <= radius else "."
+        return "."
+
+    voxels(bm, [
+        "\n".join("".join(cone(c, r, z) for c in range(VOXELS)) for r in range(VOXELS))
+        for z in range(8)
+    ])
+
+
+def build_dumpster(bm):
+    """Dumpster: a dark green rectangular box, tall and visible."""
+    def dumpster(column, row, z):
+        if 1 <= column <= 6 and 2 <= row <= 6:
+            if z == 0:  # base
+                return "d"
+            if 1 <= z <= 5:  # tall sides
+                if column in (1, 6) or row in (2, 6):
+                    return "d"
+                elif z <= 4:  # interior, slightly lighter
+                    return "d"
+        return "."
+
+    voxels(bm, [
+        "\n".join("".join(dumpster(c, r, z) for c in range(VOXELS)) for r in range(VOXELS))
+        for z in range(6)
+    ])
+
+
+def build_barrier(bm):
+    """Road barrier: white horizontal bar, tall enough to block train."""
+    def barrier(column, row, z):
+        if 1 <= column <= 6 and 2 <= row <= 5:  # wider obstruction
+            if z in (1, 2, 3):  # tall barrier
+                return "w"
+        return "."
+
+    voxels(bm, [
+        "\n".join("".join(barrier(c, r, z) for c in range(VOXELS)) for r in range(VOXELS))
+        for z in range(4)
+    ])
+
+
 PIECES = {  # the train kit; the game finds each mesh by these names (core/kit.gd's Kit.Piece)
     "head": build_head,
     "straight": build_straight,
@@ -300,6 +367,10 @@ PROPS = {  # things the rules put on the board; the game finds them by name too
 TILES = {  # one entry per kind in core/board.gd's TILES; a new kind is one builder and one line
     "floor": build_floor,
     "wall": build_wall,
+    "asphalt": build_asphalt,
+    "cone": build_cone,
+    "dumpster": build_dumpster,
+    "barrier": build_barrier,
 }
 
 

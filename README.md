@@ -1,8 +1,12 @@
 # D4 dev starter (proof of concept)
 
-A voxel dragon on a grid, snake rules: Godot and Blender, driven from text, with
-the same task habits as D3. The dragon moves and turns; food, growth, and
-collisions are yours to add, in `core/session.gd`.
+A voxel train on a grid, snake rules: Godot and Blender, driven from text, with
+the same task habits as D3. The train moves and turns through a procedurally-generated
+city street map with obstacles (traffic cones, dumpsters, barriers). Pick up passengers
+to grow your train and increase your score.
+
+**Current Status:** Step 4 complete. Procedural terrain with random obstacles implemented.
+Next: Powerups (magnet, slow-down, train-car packer).
 
 | You want to                          | Run                  | What happens                                                                                                               |
 | ------------------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |

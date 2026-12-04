@@ -30,7 +30,9 @@ var rng := RandomNumberGenerator.new()
 ## different one each run.
 func _init(grid_size: Vector2i, rng_seed := 0) -> void:
 	rng.seed = rng_seed
-	board = Board.bordered(grid_size)
+	board = Board.new()
+	board.size = grid_size
+	board.tiles = _generate_terrain(grid_size, rng_seed)
 	dragon = Dragon.new(grid_size)
 	place_passenger()
 
@@ -83,3 +85,40 @@ func place_passenger() -> void:
 		if not board.is_solid(cell) and cell not in dragon.body:
 			free.append(cell)
 	passenger = NO_PASSENGER if free.is_empty() else free[rng.randi_range(0, free.size() - 1)]
+
+
+## Generate terrain: asphalt ground with random obstacles (cones, dumpsters, barriers).
+## Ensures borders are walls, start cell and cell ahead are asphalt (walkable).
+func _generate_terrain(grid_size: Vector2i, seed: int) -> Dictionary:
+	var terrain := {}
+	var gen_rng := RandomNumberGenerator.new()
+	gen_rng.seed = seed
+
+	# Start cell is at middle
+	var start := grid_size / 2
+	var ahead := start + Vector2i.RIGHT
+
+	# Borders are walls; inside is asphalt with random obstacles
+	for x in grid_size.x:
+		for y in grid_size.y:
+			var cell := Vector2i(x, y)
+			var edge := x == 0 or y == 0 or x == grid_size.x - 1 or y == grid_size.y - 1
+
+			if edge:
+				terrain[cell] = "wall"
+			elif cell == start or cell == ahead:
+				# Start and ahead must be clear
+				terrain[cell] = "asphalt"
+			else:
+				# 97% asphalt, 1% cone, 1% dumpster, 1% barrier (much sparser)
+				var roll := gen_rng.randf()
+				if roll < 0.97:
+					terrain[cell] = "asphalt"
+				elif roll < 0.98:
+					terrain[cell] = "cone"
+				elif roll < 0.99:
+					terrain[cell] = "dumpster"
+				else:
+					terrain[cell] = "barrier"
+
+	return terrain

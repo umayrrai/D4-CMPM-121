@@ -15,6 +15,7 @@ const START_TEXT := "Arrow keys to depart"
 const OVER_TEXT := "Derailed!\n%d %s carried\n\nSpace or Enter to ride again"
 
 var session: Session
+var stage: Stage
 var meshes := {}  # kit piece name -> Mesh, shared by everything that shows it (Flyweight)
 var segments: Array[MeshInstance3D] = []
 var passenger := MeshInstance3D.new()
@@ -30,7 +31,6 @@ var _time := 0.0  # for the waiting passenger's bob
 
 func _ready() -> void:
 	meshes = Stage.load_kit()
-	_build_stage()
 	_build_hud()
 	passenger.mesh = meshes.get("passenger")
 	add_child(passenger)
@@ -73,6 +73,7 @@ func _new_session() -> void:
 	message.text = START_TEXT
 	message.visible = true
 	camera.position = _center(session.dragon.body[0]) + CAMERA_OFFSET
+	_build_stage()
 	_draw()
 
 
@@ -84,8 +85,12 @@ func _on_derailed() -> void:
 
 ## Sky, light, and tiles live in app/stage.gd; the camera follows the head.
 func _build_stage() -> void:
-	add_child(Stage.new(Board.bordered(GRID).tiles, meshes))
-	add_child(camera)
+	if stage:
+		stage.queue_free()
+	stage = Stage.new(session.board.tiles, meshes)
+	add_child(stage)
+	if not camera.get_parent():
+		add_child(camera)
 
 
 func _build_sounds() -> void:
