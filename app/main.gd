@@ -20,6 +20,7 @@ var meshes := {}  # kit piece name -> Mesh, shared by everything that shows it (
 var segments: Array[MeshInstance3D] = []
 var passenger := MeshInstance3D.new()
 var powerup := MeshInstance3D.new()
+var powerup_light := OmniLight3D.new()  # light that follows the powerup for glow effect
 var camera := Camera3D.new()
 var score_label := Label.new()
 var message := Label.new()
@@ -52,6 +53,11 @@ func _ready() -> void:
 	powerup.mesh = sphere_mesh
 	_build_powerup_materials()
 	add_child(powerup)
+	# Setup powerup light for glow effect
+	powerup_light.omni_range = 1.5
+	powerup_light.omni_attenuation = 2.0
+	powerup_light.light_energy = 2.0
+	add_child(powerup_light)
 	_build_sounds()
 	_new_session()
 
@@ -69,6 +75,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if session == null:
+		return
 	_time += delta
 	_clock += delta
 	# Apply slowdown multiplier if slowdown powerup is active
@@ -194,6 +202,8 @@ func _draw() -> void:
 	powerup.visible = session.powerup_location != Session.NO_PASSENGER
 	powerup.position = _center(session.powerup_location)
 	powerup.position.y = 0.04 * sin(_time * 4.0)  # bob up and down
+	powerup_light.visible = powerup.visible
+	powerup_light.position = powerup.position  # follow the powerup
 
 	# Update powerup bar display
 	if session.current_powerup_type != "":
@@ -264,9 +274,10 @@ func _on_powerup_activated(powerup_type: String) -> void:
 	else:
 		powerup.set_surface_override_material(0, _powerup_materials["default"])
 
-	# Set the progress bar color to match the powerup
+	# Update light color to match the powerup
 	if powerup_type in _powerup_colors:
 		var color = _powerup_colors[powerup_type]
+		powerup_light.light_color = color
 		powerup_bar.add_theme_color_override("fill", color)
 		powerup_label.add_theme_color_override("font_color", color)
 	powerup_bar.value = powerup_bar.max_value  # start full
@@ -278,3 +289,10 @@ func _on_powerup_placed(_location: Vector2i, powerup_type: String) -> void:
 		powerup.set_surface_override_material(0, _powerup_materials[powerup_type])
 	else:
 		powerup.set_surface_override_material(0, _powerup_materials["default"])
+
+	# Update light color to match the powerup
+	if powerup_type in _powerup_colors:
+		var color = _powerup_colors[powerup_type]
+		powerup_light.light_color = color
+	else:
+		powerup_light.light_color = Color.WHITE
