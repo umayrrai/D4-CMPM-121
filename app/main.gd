@@ -19,14 +19,23 @@ var stage: Stage
 var meshes := {}  # kit piece name -> Mesh, shared by everything that shows it (Flyweight)
 var segments: Array[MeshInstance3D] = []
 var passenger := MeshInstance3D.new()
+var powerup := MeshInstance3D.new()
 var camera := Camera3D.new()
 var score_label := Label.new()
 var message := Label.new()
+var powerup_bar := ProgressBar.new()  # UI bar for powerup duration
+var powerup_label := Label.new()  # label for powerup name
 var train_chuff := AudioStreamPlayer.new()
 var train_whistle := AudioStreamPlayer.new()
 var train_crash := AudioStreamPlayer.new()
 var _clock := 0.0
 var _time := 0.0  # for the waiting passenger's bob
+var _powerup_materials := {}  # powerup type -> material for coloring
+var _powerup_colors := {
+	"magnet": Color("ff0000"),  # red
+	"slowdown": Color("0080ff"),  # blue
+	"packer": Color("ffff00"),  # yellow
+}
 
 
 func _ready() -> void:
@@ -34,6 +43,15 @@ func _ready() -> void:
 	_build_hud()
 	passenger.mesh = meshes.get("passenger")
 	add_child(passenger)
+	# Create powerup with a simple sphere mesh (not passenger mesh)
+	var sphere_mesh := SphereMesh.new()
+	sphere_mesh.radial_segments = 8
+	sphere_mesh.rings = 4
+	sphere_mesh.radius = 0.3
+	sphere_mesh.height = 0.6
+	powerup.mesh = sphere_mesh
+	_build_powerup_materials()
+	add_child(powerup)
 	_build_sounds()
 	_new_session()
 
@@ -53,10 +71,16 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_clock += delta
-	while _clock >= TICK_SECONDS:
-		_clock -= TICK_SECONDS
+	# Apply slowdown multiplier if slowdown powerup is active
+	var effective_tick_seconds = TICK_SECONDS
+	if session.slow_mode_active:
+		effective_tick_seconds = TICK_SECONDS * SlowdownPowerup.SLOW_MULTIPLIER
+	while _clock >= effective_tick_seconds:
+		_clock -= effective_tick_seconds
 		session.tick()
 		_draw()
+	# Update powerup timers based on real time (not affected by slowdown)
+	session.update_powerup_timers(delta)
 	passenger.position.y = 0.04 * sin(_time * 4.0)  # a small hop: someone waving the train down
 	_follow(delta)
 
@@ -68,6 +92,8 @@ func _new_session() -> void:
 	session.chuff_noise.connect(_start_train_sound)
 	session.whistle_noise.connect(train_whistle.play)
 	session.crash_noise.connect(train_crash.play)
+	session.powerup_activated.connect(_on_powerup_activated)
+	session.powerup_placed.connect(_on_powerup_placed)
 	train_chuff.stop()
 	_clock = 0.0
 	message.text = START_TEXT
@@ -135,6 +161,22 @@ func _build_hud() -> void:
 	message.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	message.add_theme_font_size_override("font_size", 40)
 
+	# Add powerup duration bar
+	hud.add_child(powerup_bar)
+	powerup_bar.position = Vector2(20, 60)
+	powerup_bar.size = Vector2(200, 20)
+	powerup_bar.max_value = 100
+	powerup_bar.value = 0
+	powerup_bar.visible = false
+
+	# Add powerup name label
+	hud.add_child(powerup_label)
+	powerup_label.position = Vector2(20, 85)
+	powerup_label.add_theme_font_size_override("font_size", 16)
+	powerup_label.add_theme_constant_override("outline_size", 4)
+	powerup_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	powerup_label.visible = false
+
 
 ## Ease toward the head each frame, so the camera glides while the train steps.
 func _follow(delta: float) -> void:
@@ -147,6 +189,23 @@ func _draw() -> void:
 	score_label.text = "Passengers: %d" % session.score
 	passenger.visible = session.passenger != Session.NO_PASSENGER
 	passenger.position = _center(session.passenger)
+
+	# Render powerup if one exists (bobbing animation)
+	powerup.visible = session.powerup_location != Session.NO_PASSENGER
+	powerup.position = _center(session.powerup_location)
+	powerup.position.y = 0.04 * sin(_time * 4.0)  # bob up and down
+
+	# Update powerup bar display
+	if session.current_powerup_type != "":
+		powerup_bar.visible = true
+		powerup_label.visible = true
+		# Calculate bar value based on real time (10 seconds total)
+		powerup_bar.value = (powerup_bar.max_value * session.current_powerup_time_remaining) / 10.0
+		powerup_label.text = session.current_powerup_type.capitalize()
+	else:
+		powerup_bar.visible = false
+		powerup_label.visible = false
+
 	var body := session.dragon.body
 	while segments.size() < body.size():
 		var segment := MeshInstance3D.new()
@@ -176,3 +235,46 @@ func _derail() -> void:
 
 func _center(cell: Vector2i) -> Vector3:
 	return Vector3(cell.x + 0.5, 0, cell.y + 0.5)
+
+
+## Create materials for each powerup type with distinct colors.
+func _build_powerup_materials() -> void:
+	var colors := {
+		"magnet": Color("ff0000"),  # red
+		"slowdown": Color("0080ff"),  # blue
+		"packer": Color("ffff00"),  # yellow
+		"default": Color("ffffff"),  # white
+	}
+
+	for key in colors:
+		var material := StandardMaterial3D.new()
+		material.albedo_color = colors[key]
+		material.emission = colors[key]
+		material.emission_energy_multiplier = 1.5  # make it glow
+		_powerup_materials[key] = material
+
+	# Set default material initially
+	powerup.set_surface_override_material(0, _powerup_materials["default"])
+
+
+## Handle powerup activation: set material color based on powerup type and bar color.
+func _on_powerup_activated(powerup_type: String) -> void:
+	if powerup_type in _powerup_materials:
+		powerup.set_surface_override_material(0, _powerup_materials[powerup_type])
+	else:
+		powerup.set_surface_override_material(0, _powerup_materials["default"])
+
+	# Set the progress bar color to match the powerup
+	if powerup_type in _powerup_colors:
+		var color = _powerup_colors[powerup_type]
+		powerup_bar.add_theme_color_override("fill", color)
+		powerup_label.add_theme_color_override("font_color", color)
+	powerup_bar.value = powerup_bar.max_value  # start full
+
+
+## Handle new powerup placement: set material color based on powerup type.
+func _on_powerup_placed(_location: Vector2i, powerup_type: String) -> void:
+	if powerup_type in _powerup_materials:
+		powerup.set_surface_override_material(0, _powerup_materials[powerup_type])
+	else:
+		powerup.set_surface_override_material(0, _powerup_materials["default"])
