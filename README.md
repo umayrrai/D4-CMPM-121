@@ -1,4 +1,4 @@
-# Ember Station: A Cozy Subway Train Game
+# Rambunctious Rail-Car: A Subway Train Snake Game
 
 A voxel subway train threading through a station at night, picking up passengers and growing longer with each pickup. Navigate a glowing, procedurally-generated tile-based grid: collect passengers waiting on marked stops, grow your train car-by-car, and feel the tension rise as your train fills the station. Built with Godot 4.7 and Blender as a code-driven pipeline.
 
@@ -18,6 +18,7 @@ A voxel subway train threading through a station at night, picking up passengers
    - **Slow-down:** Double the tick duration for easier maneuvers
    - **Train-car packer:** Shrink your train without losing score
 6. **Game over:** When you crash, the final score appears. Press any arrow key to play again.
+
 ## Development
 
 | You want to                          | Run                  | What happens                                                                                                               |
