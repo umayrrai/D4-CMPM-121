@@ -108,6 +108,9 @@ func _new_session() -> void:
 	message.visible = true
 	camera.position = _center(session.dragon.body[0]) + CAMERA_OFFSET
 	_build_stage()
+	# Set initial powerup color based on the type selected in place_powerup()
+	if session.powerup_type != "":
+		_on_powerup_placed(session.powerup_location, session.powerup_type)
 	_draw()
 
 
