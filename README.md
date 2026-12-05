@@ -1,12 +1,24 @@
-# D4 dev starter (proof of concept)
+# Ember Station: A Cozy Subway Train Game
 
-A voxel train on a grid, snake rules: Godot and Blender, driven from text, with
-the same task habits as D3. The train moves and turns through a procedurally-generated
-city street map with obstacles (traffic cones, dumpsters, barriers). Pick up passengers
-to grow your train and increase your score.
+A voxel subway train threading through a station at night, picking up passengers and growing longer with each pickup. Navigate a glowing, procedurally-generated tile-based grid: collect passengers waiting on marked stops, grow your train car-by-car, and feel the tension rise as your train fills the station. Built with Godot 4.7 and Blender as a code-driven pipeline.
 
-**Current Status:** Step 4 complete. Procedural terrain with random obstacles implemented.
-Next: Powerups (magnet, slow-down, train-car packer).
+**Play it now:** [https://umayrrai.github.io/D4-CMPM-121/](https://umayrrai.github.io/D4-CMPM-121/)
+
+**Current Status:** Step 6 complete. Full game with procedural terrain and two menu items (Procedural Terrain, Powerups) implemented and playable.
+
+
+## How to play
+
+1. **Start the game:** Press any arrow key to begin moving your train.
+2. **Navigate:** Use arrow keys (↑ ↓ ← →) to steer the train through the station.
+3. **Pick up passengers:** Collide the train's head with a glowing passenger to pick them up. Each passenger adds one new car to your train and increases your score.
+4. **Avoid obstacles:** Don't hit walls, traffic cones, dumpsters, barriers, or your own train body — crashing ends the run.
+5. **Powerups:** Grab powerups scattered around the station to gain temporary advantages:
+   - **Magnet:** Pull in passengers within a radius around your head
+   - **Slow-down:** Double the tick duration for easier maneuvers
+   - **Train-car packer:** Shrink your train without losing score
+6. **Game over:** When you crash, the final score appears. Press any arrow key to play again.
+## Development
 
 | You want to                          | Run                  | What happens                                                                                                               |
 | ------------------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -110,6 +122,16 @@ top of `build_art.py` repeats these steps.
 - `scripts/check-boundary.ts`: the `core/` boundary gate (`deno task boundary`,
   part of `ci`).
 - `scripts/blender.ts`: finds the Blender app and opens a `.blend` in it.
+
+## Adding a tile kind
+
+To add a new tile kind (e.g., a bench, a light pole, a street sign), follow these three steps:
+
+1. **Define the rules:** Add a row to `TILES` in [core/board.gd](/core/board.gd), e.g. `"bench": {"solid": true}`, to tell the core whether the tile blocks movement.
+
+2. **Build the model:** Write a builder function in [tools/build_art.py](/tools/build_art.py) and add it to the `TILES` dict under the same name, then run `deno task art`. The builder can use `voxels()` for simple shapes or any Blender Python API call for complex geometry.
+
+3. **Test and place:** Add a test in [tests/board_test.gd](/tests/board_test.gd) if needed, place the tile on the board in [core/board.gd](/core/board.gd) (in the `bordered()` method for now), and run `deno task ci`. The [app/stage.gd](/app/stage.gd) automatically draws every tile kind it finds a mesh for—no changes needed there.
 
 ## Where this can go
 

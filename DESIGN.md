@@ -81,15 +81,13 @@ so the core never reaches into the screen. Models come only from
 
 ## One idea we carried over
 
-_Pick one idea you used earlier this quarter in TypeScript (for example a
-Command queue, a core kept apart from the framework, data-driven content, or a
-boundary gate) and describe its transfer at three levels:_
+**Separating core rules from the engine adapter (dependency inversion via signals).**
 
-- _**The problem:** what goes wrong without it, in any engine or language._
-- _**The practice:** what we do about it, the same here as in our TypeScript
-  Demos._
-- _**The mechanism:** how Godot, GDScript, or Blender does it, and what changed
-  from TypeScript (what got easier, what got harder, what we had to give up)._
+- **The problem:** If a game's rules depend directly on the graphics engine, every rule change ripples through the renderer, and rules become impossible to test without a running engine. A crash anywhere in `app/` can corrupt the core's state or make it impossible to know if the rules are correct.
+
+- **The practice:** Keep all game logic in `core/` as pure GDScript classes that extend `RefCounted` (not `Node`), so they run headless with no Godot engine running. The `app/` layer listens to signals from `core/` (e.g., `Session.derailed`, `Session.boarded`) and decides how they look, so the core never reaches into the screen and UI changes never require rule rewrites.
+
+- **The mechanism:** Godot's signal system replaces TypeScript's callback pattern. In D3 Demos, we passed `render` callbacks into rules; here, `Session` emits signals when events happen (`emit_signal("boarded", passenger_count)`, `emit_signal("derailed")`), and `app/main.gd` connects and responds (`session.derailed.connect(_on_derail)`). This is cleaner for GDScript: signals are built in, and connections are declarative. The tradeoff: signals are dynamically typed (the signal name is a string), so a typo crashes at runtime; we defend with tests. Godot's `export_presets.cfg` lets us export headless (no screen), so `deno task test` runs `core/` in a subprocess without a window.
 
 ## Sources we relied on
 
